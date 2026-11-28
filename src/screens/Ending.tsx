@@ -1,6 +1,7 @@
 import { animate, motion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import { Soldier } from '../components/Pixel'
+import { BRANCH } from '../lib/branch'
 import { SALARY_TABLE } from '../data/salary'
 import { WELFARE_SOURCE, aiReport, buildChecklist, optimalSteps, reportFacts, verifyNumbers, welfareItems } from '../lib/report'
 import { downloadReport, reportText, type ReportData } from '../lib/download'
@@ -45,7 +46,7 @@ export function Ending({ settings, choices, onRetry, onHome }: { settings: Setti
   return (
     <div className="ending">
       <motion.div className="ending-banner" initial={{ scale: 0, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 12 }}>
-        <span>전역을 축하합니다!</span>
+        <span>{BRANCH[settings.branch].salute}! 전역을 축하합니다</span>
         <small>{settings.branch} · {fmtYM(r.months[0].ym)} ~ {fmtYM(r.months[r.months.length - 1].ym)}</small>
       </motion.div>
 
@@ -107,10 +108,10 @@ export function Ending({ settings, choices, onRetry, onHome }: { settings: Setti
 
         <motion.section className="panel" initial={{ x: 80, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.35 }}>
           <div className="report-head">
-            <Soldier variant="sergeant" size={4} rank="병장" />
+            <Soldier variant="sergeant" size={4} rank="병장" branch={settings.branch} />
             <div>
               <h3>당신의 군생활 리포트</h3>
-              <small>{report?.byAI ? 'AI 작성 · 숫자는 계산값만 사용' : 'PX 행보관 (규칙 기반)'}</small>
+              <small>{report?.byAI ? 'AI 작성 · 숫자는 계산값만 사용' : `${BRANCH[settings.branch].mentor} (규칙 기반)`}</small>
             </div>
           </div>
           {report ? report.lines.map((l, i) => (

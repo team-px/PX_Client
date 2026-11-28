@@ -1,11 +1,18 @@
 import { GOALS, LIMIT_2025, SERVICE_MONTHS, currentIndex, manwon, type Choices, type Goal, type Result, type Settings, type SpendCat } from './simulate'
 import type { Rank } from '../data/salary'
+import { BRANCH } from './branch'
+import type { Branch } from './simulate'
 
 export type Place = 'field' | 'px' | 'barracks' | 'leave' | 'gate'
 export type Avatar = 'sergeant' | 'buddy' | 'clerk' | 'mom' | 'junior'
 
 export const PLACE_NAME: Record<Place, string> = {
   field: '연병장', px: 'PX', barracks: '생활관', leave: '휴가 중', gate: '위병소',
+}
+export function placeName(place: Place, branch: Branch) {
+  if (place === 'field') return BRANCH[branch].home
+  if (place === 'barracks' && branch === '해군') return '함정 침실'
+  return PLACE_NAME[place]
 }
 
 export interface StoryOption {
@@ -20,6 +27,7 @@ interface EventDef {
   speaker: string
   avatar: Avatar
   only?: 'before' | 'after'
+  branch?: Branch
   cond?: (x: Ctx) => boolean
   lines: (x: Ctx) => string[]
   options: (x: Ctx) => StoryOption[]
@@ -35,7 +43,7 @@ const left = (x: Ctx) => x.n - x.p
 // 순서대로 열린다. 결과는 오직 사용자의 선택으로만 갈린다 (무작위 요소 없음).
 const EVENTS: EventDef[] = [
   {
-    id: 'status', slot: 0, place: 'barracks', speaker: 'PX 행보관', avatar: 'sergeant', only: 'after',
+    id: 'status', slot: 0, place: 'barracks', speaker: 'MENTOR', avatar: 'sergeant', only: 'after',
     lines: (x) => [
       `${x.rank} 동지, 지금 복무 ${x.p + 1}개월째다. 전역까지 ${left(x)}개월 남았다.`,
       `통장에 ${manwon(x.s.startCash)}, 적금은 ${x.s.pastDeposit ? `월 ${manwon(x.s.pastDeposit)}씩` : '아직 없음'}. PX엔 한 달에 ${manwon(x.s.pastSpend)} 정도 썼다고?`,
@@ -44,10 +52,10 @@ const EVENTS: EventDef[] = [
     options: () => [{ label: '남은 기간, 제대로 살아보겠습니다!', apply: (c) => c }],
   },
   {
-    id: 'join', slot: 0, place: 'barracks', speaker: 'PX 행보관', avatar: 'sergeant',
+    id: 'join', slot: 0, place: 'barracks', speaker: 'MENTOR', avatar: 'sergeant',
     cond: (x) => !joined(x),
     lines: (x) => [
-      x.s.mode === 'before' ? '어이 신병, 입대 축하한다! 생활관은 마음에 드나?' : '그런데 아직 적금이 없다고? 지금이라도 늦지 않았다.',
+      x.s.mode === 'before' ? `어이 신병, 입대 축하한다! ${BRANCH[x.s.branch].intro}` : '그런데 아직 적금이 없다고? 지금이라도 늦지 않았다.',
       '장병내일준비적금은 넣은 원금만큼 나라가 전역할 때 한 번 더 얹어 준다.',
       '한도는 개인 월 55만 원, 은행 하나에 30만 원까지다. 어떻게 할래?',
     ],
@@ -68,7 +76,47 @@ const EVENTS: EventDef[] = [
       .map(([amt, label]) => ({ label, apply: (c: Choices, p: number) => ({ ...c, spendFrom: [...c.spendFrom, { from: p, amount: amt }] }) })),
   },
   {
-    id: 'raise', slot: 0.12, place: 'field', speaker: 'PX 행보관', avatar: 'sergeant',
+    id: 'phone', slot: 0.06, place: 'barracks', speaker: '동기 김일병', avatar: 'buddy',
+    lines: () => ['일과 끝나고 폰 받았다! 근데 너 요금제 뭐 쓰냐?', '통신사마다 장병 요금제도 있던데.'],
+    options: () => ([[30000, '싼 요금제로 바꾼다 (월 3만 원)'], [60000, '쓰던 거 그대로 (월 6만 원)'], [90000, '데이터 무제한 (월 9만 원)']] as const)
+      .map(([amt, label]) => ({ label, apply: (c: Choices, p: number) => ({ ...c, extraFrom: [...c.extraFrom, { from: p, amount: amt, cat: '통신비' as SpendCat }] }) })),
+  },
+  {
+    id: 'army_winter', branch: '육군', slot: 0.18, place: 'field', speaker: 'MENTOR', avatar: 'sergeant',
+    lines: () => ['다음 달 혹한기 훈련이다. 밤에는 영하 20도까지 내려간다.', '보급 방한용품으로도 버틸 순 있는데, PX에 핫팩이랑 발열 내의도 판다.'],
+    options: () => [
+      { label: 'PX에서 핫팩·발열 내의 산다 (4만 원)', apply: once('훈련 준비', 40000, '혹한기 방한용품') },
+      { label: '보급품으로 버틴다 (0원)', apply: (c: Choices) => c },
+    ],
+  },
+  {
+    id: 'navy_sail', branch: '해군', slot: 0.18, place: 'field', speaker: 'MENTOR', avatar: 'sergeant',
+    lines: () => ['다음 주부터 장기 출항이다. 바다 위에선 외출도, 육상 PX도 없다.', '함 안의 매점은 작다. 출항 전에 뭘 챙길래?'],
+    options: () => [
+      { label: '간식·생필품 잔뜩 챙긴다 (8만 원)', apply: once('훈련 준비', 80000, '출항 전 간식·생필품') },
+      { label: '필요한 것만 (3만 원)', apply: once('훈련 준비', 30000, '출항 전 생필품') },
+      { label: '출항 동안 돈 안 쓰고 버틴다 (0원)', apply: (c: Choices) => c },
+    ],
+  },
+  {
+    id: 'af_skill', branch: '공군', slot: 0.18, place: 'field', speaker: 'MENTOR', avatar: 'sergeant',
+    lines: () => ['공군은 21개월로 육군보다 3개월 길다. 대신 그만큼 봉급을 더 받지.', '특기 교육 받은 김에 관련 자격증 도전해 볼래? 응시료는 네가 내야 한다.'],
+    options: () => [
+      { label: '도전한다 (응시료 예시 2만 원)', apply: (c: Choices, p: number) => ({ ...once('훈련 준비', 20000, '자격증 응시료')(c, p), flags: [...c.flags, 'study'] }) },
+      { label: '전역 후에 한다', apply: (c: Choices) => c },
+    ],
+  },
+  {
+    id: 'mc_redtag', branch: '해병대', slot: 0.08, place: 'field', speaker: 'MENTOR', avatar: 'sergeant',
+    lines: () => ['빨간 명찰 수여식이다! 오늘부터 진짜 해병이다.', '부모님이 오셨네. 면회 끝나고 식사는 어떻게 할래?'],
+    options: () => [
+      { label: '첫 봉급으로 부모님께 대접한다 (10만 원)', apply: once('선물·경조사', 100000, '빨간 명찰 기념 식사 대접') },
+      { label: '동기 가족들과 다 같이 (5만 원)', apply: once('선물·경조사', 50000, '빨간 명찰 기념 단체 식사') },
+      { label: '부모님이 사 주신다 (0원)', apply: (c: Choices) => c },
+    ],
+  },
+  {
+    id: 'raise', slot: 0.12, place: 'field', speaker: 'MENTOR', avatar: 'sergeant',
     cond: (x) => (x.r.months[x.p]?.deposit ?? 0) < LIMIT_2025 && x.c.cancelMonth === null,
     lines: (x) => [
       x.rank === '일병' ? '일병 진급 축하한다! 봉급 올랐지?' : '봉급 들어왔다. 통장 한번 봐라.',
@@ -94,7 +142,7 @@ const EVENTS: EventDef[] = [
     ],
   },
   {
-    id: 'selfdev', slot: 0.33, place: 'barracks', speaker: 'PX 행보관', avatar: 'sergeant',
+    id: 'selfdev', slot: 0.33, place: 'barracks', speaker: 'MENTOR', avatar: 'sergeant',
     lines: () => ['개인정비 시간이다. 요즘 저녁에 뭐 하냐?', '군대에서 보내는 시간도 전역하면 다 이력이 된다.'],
     options: () => [
       { label: '자격증 공부를 시작한다', apply: flag('study') },
@@ -161,7 +209,7 @@ const EVENTS: EventDef[] = [
     ],
   },
   {
-    id: 'goal', slot: 0.9, place: 'field', speaker: 'PX 행보관', avatar: 'sergeant',
+    id: 'goal', slot: 0.9, place: 'field', speaker: 'MENTOR', avatar: 'sergeant',
     lines: () => ['곧 전역이네. 나가면 뭐부터 할 거냐?', '목표를 정해 두면 엔딩에서 달성했는지 알려 주지.'],
     options: () => (Object.keys(GOALS) as Goal[]).map((g) => ({
       label: GOALS[g].amount ? `${GOALS[g].label} (${GOALS[g].amount / 10000}만 원)` : GOALS[g].label,
@@ -169,14 +217,14 @@ const EVENTS: EventDef[] = [
     })),
   },
   {
-    id: 'discharge', slot: 1, place: 'gate', speaker: 'PX 행보관', avatar: 'sergeant',
+    id: 'discharge', slot: 1, place: 'gate', speaker: 'MENTOR', avatar: 'sergeant',
     lines: (x) => [
       '마지막 달이다. 고생 많았다.',
       x.c.cancelMonth === null && (x.r.months[x.p]?.principal ?? 0) > 0
         ? '적금은 전역 후 만기 해지해야 매칭지원금이 붙는다. 은행 앱부터 확인해라.'
         : '적금이 없으니 받을 매칭지원금도 없다. 후임들한테는 꼭 말해 줘라.',
     ],
-    options: () => [{ label: '충성! 전역하겠습니다', apply: (c) => c }],
+    options: (x) => [{ label: `${BRANCH[x.s.branch].salute}! 전역하겠습니다`, apply: (c) => c }],
   },
 ]
 
@@ -193,9 +241,11 @@ export function dueEvent(p: number, s: Settings, c: Choices, r: Result, done: Se
   for (const e of EVENTS) {
     if (done.has(e.id) || p < now) continue
     if (e.only && e.only !== s.mode) { skip.push(e.id); continue }
+    if (e.branch && e.branch !== s.branch) { skip.push(e.id); continue }
     if (targetOf(e, now, n) > p) continue
     if (e.cond && !e.cond(x)) { skip.push(e.id); continue }
-    const { id, place, speaker, avatar } = e
+    const { id, place, avatar } = e
+    const speaker = e.speaker === 'MENTOR' ? BRANCH[s.branch].mentor : e.speaker
     return { show: { id, place, speaker, avatar, lines: e.lines(x), options: e.options(x) }, skip }
   }
   return { show: null, skip }

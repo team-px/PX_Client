@@ -268,3 +268,41 @@ select { background: var(--sand); color: var(--ink); border: 0; padding: 8px 10p
 .welfare p { margin: 6px 0 2px; font-size: 13px; }
 .welfare small { color: var(--khaki); font-size: 12px; }
 .src-note { font-size: 11px; color: var(--khaki); margin: 6px 0 0; }
+
+/* ── 군종별 배경 ─────────────────────────── */
+.sea { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background-color: #2e5470;
+  background-image: repeating-linear-gradient(90deg, transparent 0 36px, #4d7896 36px 52px, transparent 52px 90px);
+  background-size: 90px 8px; background-repeat: repeat; box-shadow: inset 0 6px 0 #5f8aa6; }
+.sea.moving { animation: waves 1.2s steps(6) infinite; }
+.sea.far { height: 30%; bottom: 30%; }
+@keyframes waves { to { background-position: 90px 0; } }
+.sea-sky { background: repeating-linear-gradient(180deg, #b9cdd6 0 24px, #c9d9df 24px 48px, #dbe5e3 48px 96px); }
+.ship-far { position: absolute; right: 10%; bottom: 44%; width: 120px; height: 18px; background: #5b6770; box-shadow: 30px -14px 0 -2px #5b6770; }
+.deck { position: absolute; left: -2%; right: -2%; bottom: 0; height: 30%; background: #7c858a; box-shadow: inset 0 8px 0 #9aa3a7, inset 0 -12px 0 #5b6770; }
+.bridge { position: absolute; left: 10%; bottom: 100%; width: 180px; height: 90px; background: #8e979b; display: flex; gap: 10px; padding: 14px; box-shadow: inset 0 -8px 0 #6d767a, 0 -16px 0 -40px #6d767a; }
+.bridge i { width: 30px; height: 18px; background: #1f3550; }
+.mast { position: absolute; left: calc(10% + 80px); bottom: calc(100% + 90px); width: 8px; height: 90px; background: #5b6770; box-shadow: -22px 20px 0 -2px #5b6770, 22px 20px 0 -2px #5b6770; }
+.rail { position: absolute; left: 0; right: 0; top: -14px; height: 6px; background: #e8e8e0; box-shadow: 0 8px 0 -2px rgba(0,0,0,.15); }
+
+.air-sky { background: repeating-linear-gradient(180deg, #a9c3d6 0 24px, #bcd2e0 24px 48px, #d3e1e8 48px 96px); }
+.jet { position: absolute; top: 16%; left: 60%; width: 90px; height: 16px; background: #5b7489; }
+.jet b { position: absolute; left: 30px; top: -16px; width: 24px; height: 48px; background: #4a6378; transform: skewX(-25deg); }
+.jet i { position: absolute; right: -10px; top: 4px; width: 14px; height: 8px; background: #3d5468; }
+.jet.flying { animation: fly 4s linear infinite; }
+@keyframes fly { from { transform: translateX(60vw); } to { transform: translateX(-120vw); } }
+.hangar { position: absolute; left: 6%; bottom: 34%; width: 260px; height: 120px; background: #8a97a1; border-radius: 130px 130px 0 0 / 120px 120px 0 0; box-shadow: inset 0 -10px 0 #6d7a84; }
+.hangar span { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: 140px; height: 76px; background: #2e3a44; }
+.tower { position: absolute; right: 12%; bottom: 34%; width: 26px; height: 130px; background: #8a97a1; }
+.tower i { position: absolute; left: -22px; top: -10px; width: 70px; height: 34px; background: #3d5468; box-shadow: inset 0 0 0 5px #8a97a1; }
+.floor.runway { background: #4b5056; box-shadow: inset 0 6px 0 #6b7076; }
+.floor.runway::after { content: ''; position: absolute; left: 0; right: 0; top: 46%; height: 8px; background: repeating-linear-gradient(90deg, #f2f2ea 0 60px, transparent 60px 110px); }
+.floor.runway.moving::after { animation: runway .4s linear infinite; }
+@keyframes runway { to { background-position: -110px 0; } }
+
+.floor.beach { height: 32%; background: #d9c28a; box-shadow: inset 0 8px 0 #e8d6a0; background-image: radial-gradient(#c4ab72 2px, transparent 2px); background-size: 22px 22px; }
+.kaav { position: absolute; right: 12%; bottom: 31%; width: 150px; height: 48px; background: #5f5a3c; box-shadow: inset 0 -10px 0 #3f3b26, 0 -16px 0 -40px #5f5a3c; }
+.kaav::before { content: ''; position: absolute; left: 30px; top: -18px; width: 40px; height: 18px; background: #4e4a32; }
+.mc-sign { position: absolute; left: 8%; bottom: 34%; background: #c0392b; color: #f2c94c; font-weight: 700; font-size: 22px; padding: 6px 16px; box-shadow: 0 0 0 4px var(--ink); }
+
+.branch-preview { display: flex; gap: 14px; align-items: center; background: var(--olive-d); padding: 10px 12px; }
+.branch-preview p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--khaki); }

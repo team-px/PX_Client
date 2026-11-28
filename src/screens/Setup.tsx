@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { useState } from 'react'
 import { Soldier } from '../components/Pixel'
+import { BRANCH } from '../lib/branch'
 import { NOW_YM, SERVICE_MONTHS, addMonths, fmtYM, monthsBetween, type Branch, type Mode, type Settings } from '../lib/simulate'
 
 const BRANCHES: Branch[] = ['육군', '해병대', '해군', '공군']
@@ -21,9 +22,9 @@ export function Setup({ mode, onDone, onBack }: { mode: Mode; onDone: (s: Settin
     <div className="setup">
       <motion.div className="setup-card" initial={{ rotateX: 70, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 18 }}>
         <div className="setup-head">
-          <Soldier variant="sergeant" size={5} rank="병장" />
+          <Soldier variant="sergeant" size={5} rank="병장" branch={branch} />
           <div>
-            <div className="speaker">PX 행보관</div>
+            <div className="speaker">{BRANCH[branch].mentor}</div>
             <p>{mode === 'before' ? '입대 서류부터 보자. 언제, 어디로 가나?' : '이미 들어와 있구먼. 지금까지 어떻게 지냈는지 말해 봐.'}</p>
           </div>
         </div>
@@ -35,6 +36,11 @@ export function Setup({ mode, onDone, onBack }: { mode: Mode; onDone: (s: Settin
               {b}<small>{SERVICE_MONTHS[b]}개월</small>
             </button>
           ))}
+        </div>
+
+        <div className="branch-preview">
+          <Soldier size={6} branch={branch} rank="이병" />
+          <p>{BRANCH[branch].intro}</p>
         </div>
 
         <label className="field-label">{mode === 'before' ? '입대 예정 연월' : '입대한 연월'}</label>

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { Soldier, type Variant } from './Pixel'
+import type { Branch } from '../lib/simulate'
 
 interface Props {
   speaker: string
@@ -8,10 +9,11 @@ interface Props {
   lines: string[]
   options: { label: string }[]
   onPick: (index: number) => void
+  branch?: Branch
 }
 
 /** 타자기 효과 대사창 + 선택지. Space/Enter로 넘기고 1~4로 고른다. */
-export function Dialogue({ speaker, avatar, lines, options, onPick }: Props) {
+export function Dialogue({ speaker, avatar, lines, options, onPick, branch }: Props) {
   const [li, setLi] = useState(0)
   const [chars, setChars] = useState(0)
   const line = lines[li] ?? ''
@@ -44,7 +46,7 @@ export function Dialogue({ speaker, avatar, lines, options, onPick }: Props) {
 
   return (
     <motion.div className="dialogue" initial={{ y: 120, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 120, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
-      <div className="portrait"><Soldier variant={avatar} size={5} rank={avatar === 'buddy' ? '일병' : avatar === 'junior' ? '이병' : '병장'} /></div>
+      <div className="portrait"><Soldier variant={avatar} branch={branch} size={5} rank={avatar === 'buddy' ? '일병' : avatar === 'junior' ? '이병' : '병장'} /></div>
       <div className="speech" onClick={next}>
         <div className="speaker">{speaker}</div>
         <p>{line.slice(0, chars)}<span className="caret">{typing ? '▌' : last ? '' : '▼'}</span></p>

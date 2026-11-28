@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import type { ReactNode } from 'react'
 import type { Place } from '../lib/story'
+import { BRANCH } from '../lib/branch'
+import type { Branch } from '../lib/simulate'
 
 function Field() {
   return (
@@ -63,11 +65,55 @@ function Leave() {
   )
 }
 
-function Gate() {
+/** 해군: 바다 위 함정 갑판 */
+function NavyHome({ moving }: { moving: boolean }) {
+  return (
+    <div className="bg navy-bg">
+      <div className="sky sea-sky" />
+      <div className="sun" />
+      <div className={`sea ${moving ? 'moving' : ''}`} />
+      <div className="ship-far" />
+      <div className="deck">
+        <div className="bridge"><i /><i /><i /></div>
+        <div className="mast" />
+        <div className="rail" />
+      </div>
+    </div>
+  )
+}
+
+/** 공군: 활주로와 격납고 */
+function AirHome({ moving }: { moving: boolean }) {
+  return (
+    <div className="bg air-bg">
+      <div className="sky air-sky" />
+      <div className={`jet ${moving ? 'flying' : ''}`}><b /><i /></div>
+      <div className="hangar"><span /></div>
+      <div className="tower"><i /></div>
+      <div className={`floor runway ${moving ? 'moving' : ''}`} />
+    </div>
+  )
+}
+
+/** 해병대: 해안 훈련장 */
+function MarineHome({ moving }: { moving: boolean }) {
+  return (
+    <div className="bg mc-bg">
+      <div className="sky" />
+      <div className="sun" />
+      <div className={`sea far ${moving ? 'moving' : ''}`} />
+      <div className="kaav" />
+      <div className="mc-sign">해병대</div>
+      <div className="floor beach" />
+    </div>
+  )
+}
+
+function Gate({ salute }: { salute: string }) {
   return (
     <div className="bg gt-bg">
       <div className="sky" />
-      <div className="gate-arch"><span>충 성</span></div>
+      <div className="gate-arch"><span>{salute.split('').join(' ')}</span></div>
       <div className="guardbox" />
       <div className="floor field-floor" />
     </div>
@@ -75,12 +121,15 @@ function Gate() {
 }
 
 /** 2.5D 픽셀 무대. 장소가 바뀌면 배경이 휙 넘어간다. */
-export function Scene({ children, moving = true, place = 'field' }: { children?: ReactNode; moving?: boolean; place?: Place }) {
+export function Scene({ children, moving = true, place = 'field', branch = '육군' }: { children?: ReactNode; moving?: boolean; place?: Place; branch?: Branch }) {
   return (
     <div className="scene">
       <AnimatePresence mode="sync">
         <motion.div key={place} className="backdrop" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ duration: 0.4, ease: [0.7, 0, 0.3, 1] }}>
-          {place === 'field' && (
+          {place === 'field' && branch === '해군' && <NavyHome moving={moving} />}
+          {place === 'field' && branch === '공군' && <AirHome moving={moving} />}
+          {place === 'field' && branch === '해병대' && <MarineHome moving={moving} />}
+          {place === 'field' && branch === '육군' && (
             <>
               <Field />
               <div className="ground-wrap"><div className={`ground ${moving ? 'moving' : ''}`} /></div>
@@ -89,7 +138,7 @@ export function Scene({ children, moving = true, place = 'field' }: { children?:
           {place === 'px' && <PX />}
           {place === 'barracks' && <Barracks />}
           {place === 'leave' && <Leave />}
-          {place === 'gate' && <Gate />}
+          {place === 'gate' && <Gate salute={BRANCH[branch].salute} />}
         </motion.div>
       </AnimatePresence>
       <motion.div className="actors" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>

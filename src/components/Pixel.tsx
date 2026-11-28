@@ -1,4 +1,6 @@
 import type { Rank } from '../data/salary'
+import { BRANCH } from '../lib/branch'
+import type { Branch } from '../lib/simulate'
 
 type Palette = Record<string, string>
 
@@ -40,11 +42,14 @@ const BASE: Palette = {
 const RANK_COLOR: Record<Rank, string> = { 이병: '#c3b091', 일병: '#c3b091', 상병: '#e0a526', 병장: '#f2c94c' }
 
 export type Variant = 'me' | 'sergeant' | 'buddy' | 'clerk' | 'mom' | 'junior'
-export function Soldier({ rank = '이병', size = 6, variant = 'me' }: { rank?: Rank; size?: number; variant?: Variant }) {
+export function Soldier({ rank = '이병', size = 6, variant = 'me', branch = '육군' }: { rank?: Rank; size?: number; variant?: Variant; branch?: Branch }) {
   const pal: Palette = { ...BASE, R: RANK_COLOR[rank] }
-  if (variant === 'sergeant') Object.assign(pal, { H: '#1c2413', h: '#a63d2f', U: '#3e4a22', u: '#2f3a1f', R: '#e0a526' })
-  if (variant === 'buddy') Object.assign(pal, { H: '#6b7a3a', h: '#4b5320', S: '#d9a878', R: RANK_COLOR['상병'] })
-  if (variant === 'junior') Object.assign(pal, { H: '#7d8b45', h: '#5d6b32', S: '#f0c89a', R: RANK_COLOR['이병'] })
+  if (variant !== 'clerk' && variant !== 'mom') Object.assign(pal, BRANCH[branch].uniform)
+  // 해병대는 가슴에 빨간 명찰
+  if (branch === '해병대' && variant !== 'clerk' && variant !== 'mom') pal.R = '#c0392b'
+  if (variant === 'sergeant') Object.assign(pal, { h: '#a63d2f', R: '#e0a526', U: pal.u })
+  if (variant === 'buddy') Object.assign(pal, { S: '#d9a878' })
+  if (variant === 'junior') Object.assign(pal, { S: '#f0c89a' })
   if (variant === 'clerk') Object.assign(pal, { H: '#2f3a1f', h: '#e0a526', U: '#c3b091', u: '#a08a5c', R: '#a63d2f', B: '#a63d2f' })
   if (variant === 'mom') Object.assign(pal, { H: '#3b2a1c', h: '#3b2a1c', U: '#a63d2f', u: '#8a3226', R: '#e8dcb5', B: '#5a4632', P: '#5a4632', p: '#4a3a2a', K: '#2a2016' })
   return <PixelArt map={SOLDIER} palette={pal} size={size} className="pixel" />

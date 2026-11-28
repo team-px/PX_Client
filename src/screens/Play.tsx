@@ -4,7 +4,7 @@ import { Dialogue } from '../components/Dialogue'
 import { Coin, RankBadge, Soldier } from '../components/Pixel'
 import { Scene } from '../components/Scene'
 import { EMPTY_CHOICES, SERVICE_MONTHS, currentIndex, fmtYM, simulate, won, type Choices, type Settings } from '../lib/simulate'
-import { PLACE_NAME, dueEvent } from '../lib/story'
+import { dueEvent, placeName } from '../lib/story'
 
 export function Play({ settings, onEnd }: { settings: Settings; onEnd: (c: Choices) => void }) {
   const n = SERVICE_MONTHS[settings.branch]
@@ -41,9 +41,9 @@ export function Play({ settings, onEnd }: { settings: Settings; onEnd: (c: Choic
   }
 
   return (
-    <Scene moving={!event} place={place}>
+    <Scene moving={!event} place={place} branch={settings.branch}>
       <AnimatePresence>
-        {event && <motion.div key={place} className="place-tag" initial={{ x: -120 }} animate={{ x: 0 }} exit={{ x: -160 }}>{PLACE_NAME[place]}</motion.div>}
+        {event && <motion.div key={place} className="place-tag" initial={{ x: -120 }} animate={{ x: 0 }} exit={{ x: -160 }}>{placeName(place, settings.branch)}</motion.div>}
       </AnimatePresence>
       {/* HUD */}
       <div className="hud top">
@@ -60,7 +60,7 @@ export function Play({ settings, onEnd }: { settings: Settings; onEnd: (c: Choic
       <div className="stage">
         <motion.div key={m.rank} className="hero" initial={{ scale: 0.6, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 12 }}>
           <motion.div animate={event ? {} : { y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 0.5 }}>
-            <Soldier rank={m.rank} size={8} />
+            <Soldier rank={m.rank} size={8} branch={settings.branch} />
           </motion.div>
           <div className="shadow" />
         </motion.div>
@@ -93,7 +93,7 @@ export function Play({ settings, onEnd }: { settings: Settings; onEnd: (c: Choic
       </div>
 
       <AnimatePresence>
-        {event && <Dialogue key={event.id} {...event} onPick={pick} />}
+        {event && <Dialogue key={event.id} {...event} branch={settings.branch} onPick={pick} />}
       </AnimatePresence>
     </Scene>
   )

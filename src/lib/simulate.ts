@@ -27,7 +27,7 @@ export interface Settings {
   pastSpend: number
 }
 
-export type SpendCat = 'PX 생활비' | '휴가' | '선물·경조사' | 'PX 쇼핑' | '게임 과금'
+export type SpendCat = 'PX 생활비' | '통신비' | '휴가' | '선물·경조사' | 'PX 쇼핑' | '훈련 준비' | '게임 과금'
 export interface OneTime { i: number; amount: number; cat: SpendCat; label: string }
 
 export interface Choices {
