@@ -1,0 +1,66 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { Soldier } from './Pixel'
+
+interface Props {
+  speaker: string
+  avatar: 'sergeant' | 'buddy'
+  lines: string[]
+  options: { label: string }[]
+  onPick: (index: number) => void
+}
+
+/** 타자기 효과 대사창 + 선택지. Space/Enter로 넘기고 1~4로 고른다. */
+export function Dialogue({ speaker, avatar, lines, options, onPick }: Props) {
+  const [li, setLi] = useState(0)
+  const [chars, setChars] = useState(0)
+  const line = lines[li] ?? ''
+  const typing = chars < line.length
+  const last = li >= lines.length - 1
+
+  useEffect(() => {
+    if (!typing) return
+    const t = setTimeout(() => setChars((c) => c + 1), 22)
+    return () => clearTimeout(t)
+  }, [chars, typing])
+
+  const next = () => {
+    if (typing) return setChars(line.length)
+    if (!last) {
+      setLi(li + 1)
+      setChars(0)
+    }
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); next() }
+      const n = Number(e.key)
+      if (last && !typing && n >= 1 && n <= options.length) onPick(n - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  return (
+    <motion.div className="dialogue" initial={{ y: 120, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 120, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
+      <div className="portrait"><Soldier variant={avatar} size={5} rank={avatar === 'buddy' ? '일병' : '병장'} /></div>
+      <div className="speech" onClick={next}>
+        <div className="speaker">{speaker}</div>
+        <p>{line.slice(0, chars)}<span className="caret">{typing ? '▌' : last ? '' : '▼'}</span></p>
+        <AnimatePresence>
+          {last && !typing && (
+            <motion.div className="options" initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.06 } } }}>
+              {options.map((o, i) => (
+                <motion.button key={o.label} className="opt" variants={{ h: { x: -20, opacity: 0 }, s: { x: 0, opacity: 1 } }}
+                  onClick={(e) => { e.stopPropagation(); onPick(i) }}>
+                  <kbd>{i + 1}</kbd> {o.label}
+                </motion.button>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  )
+}

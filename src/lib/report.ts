@@ -1,0 +1,105 @@
+import { GOALS, LIMIT_2025, manwon, type Choices, type Result, type Settings } from './simulate'
+
+export interface CheckItem {
+  text: string
+  why: string
+  source: string
+}
+
+/** 놓친 선택을 바탕으로 '지금 할 일'을 만든다. 각 항목에 출처와 기준일을 단다. */
+export function buildChecklist(s: Settings, _c: Choices, r: Result): CheckItem[] {
+  const items: CheckItem[] = []
+  const firstDeposit = r.months.find((m) => m.deposit > 0)
+  const maxDeposit = Math.max(0, ...r.months.map((m) => m.deposit))
+
+  if (!firstDeposit || firstDeposit.i > (s.mode === 'before' ? 0 : r.months.length)) {
+    items.push({
+      text: s.mode === 'before' ? '입대 직후 장병내일준비적금 가입하기' : '오늘 바로 장병내일준비적금 가입하기',
+      why: '납입 원금의 100%가 매칭지원금으로 붙어요. 늦게 가입할수록 그만큼 덜 받아요.',
+      source: '정책브리핑 장병내일준비적금 안내 (2025.01 기준)',
+    })
+  }
+  if (maxDeposit < LIMIT_2025) {
+    items.push({
+      text: '은행 두 곳에 나눠 월 55만 원 한도 채우기',
+      why: '개인 한도는 월 55만 원이지만 은행 하나는 월 30만 원까지라 두 곳에 나눠야 해요.',
+      source: '정책브리핑 납입한도 상향 안내 (2025.01 기준)',
+    })
+  }
+  if (r.cancelled) {
+    items.push({
+      text: '비상금 통장을 따로 만들고 적금은 끝까지 유지하기',
+      why: '중도해지하면 매칭지원금을 받지 못해요.',
+      source: '국방부 병 내일준비지원 안내',
+    })
+  }
+  items.push({
+    text: '적금 한도 변경은 복무 중 1회 — 처음 금액을 신중히',
+    why: '기존 가입자는 5만 원 단위로 한 번만 바꿀 수 있어요. (가입 시기별 조건은 은행 상품설명서로 확인)',
+    source: '정책브리핑 납입한도 상향 안내 (2025.01 기준)',
+  })
+  items.push({
+    text: '현역병 학자금 대출이자 면제·나라사랑카드 혜택 확인',
+    why: '복무 중 받을 수 있는 지원은 신청해야 받아요.',
+    source: '국방부 병 복지 안내 책자 (2022년판 — 최신판 확인 필요)',
+  })
+  return items
+}
+
+/** AI 리포트용 입력 — 숫자는 모두 코드가 계산한 값만 넘긴다. */
+export function reportFacts(s: Settings, c: Choices, r: Result, opt: Result) {
+  const gap = opt.payout + opt.totalPocket - (r.payout + r.totalPocket)
+  return {
+    mode: s.mode, branch: s.branch, months: r.months.length,
+    totalPay: r.totalPay, payout: r.payout, principal: r.principal, matching: r.matching, interest: r.interest,
+    cancelled: r.cancelled, gapToOptimal: Math.max(0, gap), goal: c.goal ? GOALS[c.goal] : null,
+  }
+}
+
+/** AI 엔드포인트가 없을 때 쓰는 규칙 기반 리포트 (행보관 말투) */
+export function templateReport(f: ReturnType<typeof reportFacts>): string[] {
+  const lines: string[] = []
+  lines.push(`${f.months}개월 동안 봉급으로 총 ${manwon(f.totalPay)}을 받았다.`)
+  if (f.principal > 0) lines.push(`적금에 ${manwon(f.principal)}을 넣어서 전역할 때 ${manwon(f.payout)}을 받는다. 그중 나라가 얹어 준 매칭지원금이 ${manwon(f.matching)}이다.`)
+  else lines.push('적금을 하나도 안 넣었으니 매칭지원금은 0원이다.')
+  if (f.cancelled) lines.push('중간에 적금을 깬 게 제일 아프다. 매칭지원금이 통째로 날아갔다.')
+  if (f.gapToOptimal > 10000) lines.push(`최선의 루트보다 ${manwon(f.gapToOptimal)} 덜 받았다. 아래 체크리스트부터 챙겨라.`)
+  else lines.push('최선의 루트 그대로다. 잘했다!')
+  if (f.goal && f.goal.amount > 0) {
+    lines.push(f.payout >= f.goal.amount
+      ? `목표였던 ${f.goal.label} ${manwon(f.goal.amount)}, 적금만으로 달성이다.`
+      : `목표였던 ${f.goal.label}까지 ${manwon(f.goal.amount - f.payout)} 모자란다.`)
+  }
+  return lines
+}
+
+/** VITE_AI_ENDPOINT 가 설정돼 있으면 계산 결과를 근거로 AI 리포트를 받는다. 실패하면 템플릿으로 대체. */
+export async function aiReport(f: ReturnType<typeof reportFacts>): Promise<{ lines: string[]; byAI: boolean }> {
+  const endpoint = import.meta.env.VITE_AI_ENDPOINT as string | undefined
+  if (!endpoint) return { lines: templateReport(f), byAI: false }
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        instruction: '너는 PX 행보관이다. 아래 facts의 숫자만 근거로 병사의 군생활 재무 리포트를 4~5문장, 반말·친근한 말투로 써라. facts에 없는 숫자는 만들지 마라. 투자 상품은 추천하지 마라.',
+        facts: f,
+      }),
+    })
+    const data = await res.json()
+    const text: string = data.text ?? data.output ?? ''
+    if (!text) throw new Error('empty')
+    return { lines: text.split('\n').filter(Boolean), byAI: true }
+  } catch {
+    return { lines: templateReport(f), byAI: false }
+  }
+}
+
+/** AI가 쓴 문장 속 금액이 계산값과 맞는지 검사 (만 원 단위) */
+export function verifyNumbers(lines: string[], f: ReturnType<typeof reportFacts>) {
+  const known = [f.totalPay, f.payout, f.principal, f.matching, f.interest, f.gapToOptimal, f.goal?.amount ?? 0, (f.goal?.amount ?? 0) - f.payout]
+    .map((n) => Math.round(n / 10000))
+  const found = lines.join(' ').match(/[\d,]+(?=만 ?원)/g) ?? []
+  const bad = found.map((x) => Number(x.replace(/,/g, ''))).filter((v) => !known.some((k) => Math.abs(k - v) <= 1))
+  return { checked: found.length, mismatches: bad }
+}
