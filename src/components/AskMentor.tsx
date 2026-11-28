@@ -74,10 +74,8 @@ export function AskMentor({ settings, choices }: { settings: Settings; choices: 
     } finally { setBusy(false); setLive('') }
   }
 
-  if (asker === undefined) return null
-  if (asker === null) {
-    return <p className="ask-off">AI가 연결되면 여기서 {mentor}에게 직접 물어볼 수 있어요. 로컬에서는 프로젝트 폴더의 <code>.env.local</code>에 <code>ANTHROPIC_API_KEY</code>를 넣고 개발 서버를 다시 켜세요.</p>
-  }
+  // AI가 연결되지 않았으면(키 없음 등) 묻기 창을 아예 보여 주지 않는다
+  if (!asker) return null
   return (
     <div className="ask">
       <div className="ask-head"><Soldier variant="sergeant" branch={settings.branch} rank="병장" size={4} /><div><h3>{mentor}에게 묻기</h3><small>AI 답변 · 금액은 시뮬레이터가 계산</small></div></div>
