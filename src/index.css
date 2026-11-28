@@ -306,3 +306,20 @@ select { background: var(--sand); color: var(--ink); border: 0; padding: 8px 10p
 
 .branch-preview { display: flex; gap: 14px; align-items: center; background: var(--olive-d); padding: 10px 12px; }
 .branch-preview p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--khaki); }
+
+/* ── AI 묻기 ─────────────────────────── */
+.ask { margin-top: 18px; background: var(--olive-d); padding: 12px; box-shadow: inset 0 0 0 3px var(--olive); }
+.ask-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.ask-head h3 { margin: 0; }
+.ask-head small { color: var(--khaki); font-size: 11px; }
+.ask-log { max-height: 260px; overflow: auto; display: grid; gap: 6px; padding: 4px; background: var(--olive-dd); }
+.ask-hint { margin: 6px; font-size: 13px; color: var(--khaki); }
+.bubble { margin: 0; padding: 8px 10px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; max-width: 92%; }
+.bubble.user { justify-self: end; background: var(--amber); color: var(--ink); }
+.bubble.assistant { justify-self: start; background: var(--olive); }
+.bubble.err { background: var(--red); }
+.ask-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ask-chips .chip { font-size: 12px; padding: 6px 8px; }
+.ask-form { display: flex; gap: 8px; }
+.ask-form input { flex: 1; min-width: 0; font-size: 16px; padding: 8px 10px; border: 0; background: var(--sand); color: var(--ink); box-shadow: 0 0 0 3px var(--ink); }
+.ask-off { font-size: 12px; color: var(--khaki); margin-top: 14px; }

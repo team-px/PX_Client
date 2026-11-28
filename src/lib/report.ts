@@ -1,3 +1,4 @@
+import { getAsker } from './ai'
 import { GOALS, LIMIT_2025, currentIndex, manwon, simulate, type Choices, type Result, type Settings } from './simulate'
 
 export interface CheckItem {
@@ -91,23 +92,20 @@ export function templateReport(f: ReturnType<typeof reportFacts>): string[] {
   return lines
 }
 
-/** VITE_AI_ENDPOINT 가 설정돼 있으면 계산 결과를 근거로 AI 리포트를 받는다. 실패하면 템플릿으로 대체. */
-export async function aiReport(f: ReturnType<typeof reportFacts>): Promise<{ lines: string[]; byAI: boolean }> {
-  const endpoint = import.meta.env.VITE_AI_ENDPOINT as string | undefined
-  if (!endpoint) return { lines: templateReport(f), byAI: false }
+/** AI가 연결돼 있으면 계산 결과를 근거로 리포트를 받는다. 실패하면 규칙 기반 리포트로 대체. */
+export async function aiReport(f: ReturnType<typeof reportFacts>, mentor = '행보관'): Promise<{ lines: string[]; byAI: boolean }> {
+  const asker = await getAsker()
+  if (!asker) return { lines: templateReport(f), byAI: false }
   try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        instruction: '너는 PX 행보관이다. 아래 facts의 숫자만 근거로 병사의 군생활 재무 리포트를 4~5문장, 반말·친근한 말투로 써라. facts에 없는 숫자는 만들지 마라. 투자 상품은 추천하지 마라.',
-        facts: f,
-      }),
-    })
-    const data = await res.json()
-    const text: string = data.text ?? data.output ?? ''
-    if (!text) throw new Error('empty')
-    return { lines: text.split('\n').filter(Boolean), byAI: true }
+    const text = await asker.ask(
+      `너는 한국 군부대의 ${mentor}이다. 아래 FACTS의 숫자만 근거로 병사의 군생활 돈 관리 리포트를 써라.\n` +
+      '- 4~6문장, 한 문장에 한 줄, 반말이지만 따뜻하게.\n- 금액은 "123만 원"처럼 만 원 단위로 쓰고, FACTS에 없는 숫자는 절대 만들지 마라.\n' +
+      '- 잘한 점 1개, 아쉬운 점 1개, 전역 후 목표와의 관계를 말해라.\n- 투자 상품·대출은 추천하지 마라.\n- 머리말 없이 문장만 출력.\n\n' +
+      `FACTS(JSON, 단위 원): ${JSON.stringify(f)}`,
+    )
+    const lines = text.split('\n').map((l) => l.replace(/^[-•\d.)\s]+/, '').trim()).filter(Boolean)
+    if (!lines.length) throw new Error('empty')
+    return { lines, byAI: true }
   } catch {
     return { lines: templateReport(f), byAI: false }
   }

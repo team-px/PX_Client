@@ -2,6 +2,7 @@ import { animate, motion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import { Soldier } from '../components/Pixel'
 import { BRANCH } from '../lib/branch'
+import { AskMentor } from '../components/AskMentor'
 import { SALARY_TABLE } from '../data/salary'
 import { WELFARE_SOURCE, aiReport, buildChecklist, optimalSteps, reportFacts, verifyNumbers, welfareItems } from '../lib/report'
 import { downloadReport, reportText, type ReportData } from '../lib/download'
@@ -36,7 +37,7 @@ export function Ending({ settings, choices, onRetry, onHome }: { settings: Setti
   const gap = Math.max(0, best - mine)
   const usedRows = SALARY_TABLE.filter((row) => r.months.some((m) => m.ym >= row.start && m.ym <= row.end))
 
-  useEffect(() => { aiReport(facts).then(setReport) }, [facts])
+  useEffect(() => { aiReport(facts, BRANCH[settings.branch].mentor).then(setReport) }, [facts, settings.branch])
   const data: ReportData = { settings, r, bank: mine, best, reportLines: report?.lines ?? [], steps, checklist, welfare, oneTime: choices.oneTime }
   const copy = async () => {
     try { await navigator.clipboard.writeText(reportText(data)); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { /* 복사 거부 */ }
@@ -122,6 +123,8 @@ export function Ending({ settings, choices, onRetry, onHome }: { settings: Setti
               {verify.mismatches.length ? `⚠ 계산값과 다른 숫자 ${verify.mismatches.length}개 발견 — 계산 근거를 확인하세요` : `✓ 리포트 속 금액 ${verify.checked}개를 계산값과 대조했습니다`}
             </div>
           )}
+
+          <AskMentor settings={settings} choices={choices} />
 
           <h3 className="mt">지금 할 일 체크리스트</h3>
           <ul className="checklist">
