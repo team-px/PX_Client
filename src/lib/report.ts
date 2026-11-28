@@ -1,4 +1,4 @@
-import { GOALS, LIMIT_2025, currentIndex, manwon, type Choices, type Result, type Settings } from './simulate'
+import { GOALS, LIMIT_2025, currentIndex, manwon, simulate, type Choices, type Result, type Settings } from './simulate'
 
 export interface CheckItem {
   text: string
@@ -56,11 +56,6 @@ export function buildChecklist(s: Settings, c: Choices, r: Result): CheckItem[] 
     why: '기존 가입자는 5만 원 단위로 한 번만 바꿀 수 있어요. (가입 시기별 조건은 은행 상품설명서로 확인)',
     source: '정책브리핑 납입한도 상향 안내 (2025.01 기준)',
   })
-  items.push({
-    text: '현역병 학자금 대출이자 면제·나라사랑카드 혜택 확인',
-    why: '복무 중 받을 수 있는 지원은 신청해야 받아요.',
-    source: '국방부 병 복지 안내 책자 (2022년판 — 최신판 확인 필요)',
-  })
   return items
 }
 
@@ -80,7 +75,7 @@ export function templateReport(f: ReturnType<typeof reportFacts>): string[] {
   const lines: string[] = []
   lines.push(`${f.months}개월 동안 봉급으로 총 ${manwon(f.totalPay)}을 받았다.`)
   if (f.principal > 0) lines.push(`적금에 ${manwon(f.principal)}을 넣어서 전역할 때 ${manwon(f.payout)}을 받는다. 그중 나라가 얹어 준 매칭지원금이 ${manwon(f.matching)}이다.`)
-  else lines.push('적금을 하나도 안 넣었으니 매칭지원금은 0원이다.')
+  else if (!f.cancelled) lines.push('적금을 하나도 안 넣었으니 매칭지원금은 0원이다.')
   const top = Object.entries(f.spentByCat).sort((a, b) => b[1] - a[1])[0]
   if (f.totalSpent > 0 && top) lines.push(`${f.mode === 'after' ? '남은 기간' : '복무 기간'} 동안 ${manwon(f.totalSpent)}을 썼고, 제일 많이 쓴 곳은 ${top[0]}(${manwon(top[1])})다.`)
   lines.push(f.cash >= 0 ? `전역할 때 통장에는 ${manwon(f.cash)}이 남는다.` : `통장이 ${manwon(-f.cash)} 마이너스다. 지출을 줄여야 한다.`)
@@ -127,3 +122,48 @@ export function verifyNumbers(lines: string[], f: ReturnType<typeof reportFacts>
   const bad = found.map((x) => Number(x.replace(/,/g, ''))).filter((v) => !known.some((k) => Math.abs(k - v) <= 1))
   return { checked: found.length, mismatches: bad }
 }
+
+export interface Step { title: string; detail: string; gain: number }
+
+/** 내 선택에서 최적 루트까지: 하나씩 고쳤을 때 늘어나는 금액(전역 시 총자산 기준) */
+export function optimalSteps(s: Settings, c: Choices): Step[] {
+  const now = currentIndex(s)
+  const total = (x: Choices) => { const r = simulate(s, x); return r.cash + r.payout }
+  const steps: Step[] = []
+  let cur = c
+  const push = (next: Choices, title: string, detail: string) => {
+    const gain = total(next) - total(cur)
+    if (gain > 5000) steps.push({ title, detail, gain })
+    cur = next
+  }
+  if (c.cancelMonth !== null) {
+    push({ ...cur, cancelMonth: null }, '적금은 끝까지 유지하기',
+      '중도해지하면 매칭지원금(원금 100%)이 사라져요. 급한 돈은 적금을 깨지 말고 비상금 통장에서 쓰세요.')
+  }
+  const startedLate = s.mode === 'before'
+    ? (c.joinMonth === null || c.joinMonth > now)
+    : (s.pastDeposit === 0 && (c.joinMonth === null || c.joinMonth > now))
+  if (startedLate) {
+    push({ ...cur, joinMonth: now, joinAmount: Math.max(cur.joinAmount, 300000) },
+      s.mode === 'before' ? '입대 첫 달에 바로 가입하기' : '오늘 바로 가입하기',
+      '가입이 한 달 늦어질 때마다 그달 넣었을 원금만큼 매칭지원금도 줄어요. 은행 앱의 "장병내일준비적금" 메뉴에서 가입해요.')
+  }
+  push({ ...cur, joinMonth: now, joinAmount: LIMIT_2025, raiseMonth: null, cancelMonth: null },
+    '은행 두 곳에 나눠 월 55만 원 채우기',
+    `개인 한도는 월 55만 원, 은행 하나는 월 30만 원까지예요. 예: A은행 30만 원 + B은행 25만 원. ${s.mode === 'after' ? '이미 가입했다면 한도 변경(복무 중 1회)과 다른 은행 추가 가입으로 채워요.' : ''}`)
+  return steps
+}
+
+export interface Welfare { name: string; what: string; tip: string; hot?: boolean }
+
+/** 국방부 병 복지 안내 책자(2022년판) 항목. 세부 조건은 최신판으로 확인해야 한다. */
+export function welfareItems(c: Choices): Welfare[] {
+  return [
+    { name: '장병내일준비적금', what: '복무 중 적금을 넣으면 전역할 때 원금만큼 매칭지원금을 더해 주는 제도예요.', tip: '은행 앱에서 가입 · 개인 월 55만 원 / 은행별 30만 원', hot: true },
+    { name: '국가기술자격 취득 지원', what: '복무 중에 국가기술자격을 딸 수 있도록 지원하는 제도예요.', tip: '응시 방법·지원 범위는 부대 담당자와 최신 안내로 확인', hot: c.flags.includes('study') },
+    { name: '현역병 학자금 대출이자 면제', what: '현역병으로 복무하는 동안 학자금 대출 이자 부담을 덜어 주는 제도예요.', tip: '대학 재학 중 대출이 있다면 신청 대상인지 확인' },
+    { name: '나라사랑카드', what: '병사 봉급을 받는 카드로, 군 장병용 할인·우대 혜택이 붙어 있어요.', tip: '카드사별 혜택이 다르니 발급 은행 안내 확인' },
+    { name: '문화·스포츠 할인 혜택', what: '영화·공연·스포츠 관람 등에서 장병 할인을 받을 수 있어요.', tip: '휴가·외출 전에 할인처를 확인하면 휴가비를 줄일 수 있어요', hot: c.oneTime.some((o) => o.cat === '휴가') },
+  ]
+}
+export const WELFARE_SOURCE = '국방부 병 복지 안내 책자 (2022년판) — 제도가 바뀌었을 수 있으니 최신판으로 확인하세요'

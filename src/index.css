@@ -251,3 +251,20 @@ select { background: var(--sand); color: var(--ink); border: 0; padding: 8px 10p
 .events-log { list-style: none; padding: 0; margin: 0 0 16px; font-size: 12px; display: grid; gap: 4px; max-height: 140px; overflow: auto; }
 .events-log li { display: grid; grid-template-columns: 60px 1fr auto; gap: 8px; background: var(--olive-d); padding: 4px 8px; }
 .events-log span { color: var(--khaki); }
+.panel h3 .sub, .panel h3 em.sub { font-style: normal; font-size: 11px; color: var(--khaki); margin-left: 6px; }
+.breakdown li.sub { padding-left: 14px; font-size: 12px; color: var(--khaki); border-bottom-style: dotted; }
+.route { margin: 6px 0 14px; }
+.route-step { background: var(--olive-d); padding: 8px 10px; margin-bottom: 8px; box-shadow: inset 4px 0 0 var(--amber); }
+.rs-head { display: flex; align-items: center; gap: 8px; }
+.rs-head kbd { font-family: inherit; background: var(--amber); color: var(--ink); padding: 0 6px; }
+.rs-head b { flex: 1; }
+.rs-head span { color: var(--gold); font-weight: 700; white-space: nowrap; }
+.route-step p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--khaki); }
+.welfare { display: grid; gap: 6px; }
+.welfare details { background: var(--olive-d); padding: 8px 10px; font-size: 14px; }
+.welfare details.hot { box-shadow: inset 4px 0 0 var(--gold); }
+.welfare summary { cursor: pointer; }
+.welfare summary i { font-style: normal; font-size: 10px; background: var(--gold); color: var(--ink); padding: 1px 5px; margin-right: 6px; }
+.welfare p { margin: 6px 0 2px; font-size: 13px; }
+.welfare small { color: var(--khaki); font-size: 12px; }
+.src-note { font-size: 11px; color: var(--khaki); margin: 6px 0 0; }
