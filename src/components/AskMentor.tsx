@@ -66,7 +66,7 @@ export function AskMentor({ settings, choices }: { settings: Settings; choices: 
 현재결과(원): ${JSON.stringify(summarize(settings, choices))}`
     try {
       const input: Msg[] = [{ role: 'user', content: system }, { role: 'assistant', content: '알겠다. 질문해라.' }, ...next]
-      const text = await asker.ask(input, { tools: asker.kind === 'claude' ? tools : undefined, onText: setLive })
+      const text = await asker.ask(input, { tools, onText: setLive })
       setMsgs([...next, { role: 'assistant', content: text }])
     } catch (e: any) {
       setErr(e?.code === 'rate_limited' ? '질문이 너무 많아. 잠시 뒤에 다시 물어봐.' : '지금은 답할 수 없어. 잠시 뒤에 다시 해 봐.')
@@ -76,7 +76,7 @@ export function AskMentor({ settings, choices }: { settings: Settings; choices: 
 
   if (asker === undefined) return null
   if (asker === null) {
-    return <p className="ask-off">AI가 연결되면 여기서 {mentor}에게 직접 물어볼 수 있어요. (claude.ai에 올린 페이지 또는 VITE_AI_ENDPOINT 설정 시)</p>
+    return <p className="ask-off">AI가 연결되면 여기서 {mentor}에게 직접 물어볼 수 있어요. 로컬에서는 프로젝트 폴더의 <code>.env.local</code>에 <code>ANTHROPIC_API_KEY</code>를 넣고 개발 서버를 다시 켜세요.</p>
   }
   return (
     <div className="ask">

@@ -17,7 +17,8 @@ npm run build   # dist/ 정적 빌드
 
 연결 방법 (`src/lib/ai.ts`가 순서대로 찾는다)
 1. claude.ai에 올린 페이지: 페이지 기능으로 Claude에게 묻는다. API 키 불필요.
-2. 직접 배포: `api/ai.js`(Vercel 함수 예시)를 배포하고 서버 환경변수 `ANTHROPIC_API_KEY`를 넣은 뒤, `.env`에 `VITE_AI_ENDPOINT=/api/ai`. **API 키를 프론트 코드나 레포에 넣지 말 것.**
+2. **로컬**: `.env.example`을 `.env.local`로 복사하고 `ANTHROPIC_API_KEY`를 채운 뒤 `npm run dev`를 다시 켠다. 개발 서버가 `/api/ai`를 서버 쪽에서 처리하므로 키는 브라우저로 나가지 않는다. (`.env.local`은 git에 안 올라감)
+   **배포(Vercel)**: `api/ai.js`가 서버리스 함수가 된다. Vercel 환경변수에 `ANTHROPIC_API_KEY`를 넣고, 빌드 환경변수에 `VITE_AI_ENDPOINT=/api/ai`. **API 키를 프론트 코드나 레포에 넣지 말 것.**
 3. 둘 다 없으면 규칙 기반 리포트로 동작하고 묻기 창은 숨겨진다.
 
 ## 모드
