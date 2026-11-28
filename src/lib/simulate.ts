@@ -21,7 +21,14 @@ export interface Settings {
   pastDeposit: number
   /** 입대 후 모드: 몇 개월차부터 넣었는지 (0-base) */
   pastJoinIndex: number
+  /** 입대 후 모드: 지금 통장 잔고 */
+  startCash: number
+  /** 입대 후 모드: 지금까지 월평균 지출 */
+  pastSpend: number
 }
+
+export type SpendCat = 'PX 생활비' | '휴가' | '선물·경조사' | 'PX 쇼핑' | '게임 과금'
+export interface OneTime { i: number; amount: number; cat: SpendCat; label: string }
 
 export interface Choices {
   joinMonth: number | null
@@ -29,6 +36,12 @@ export interface Choices {
   raiseMonth: number | null
   cancelMonth: number | null
   goal: Goal | null
+  /** 월 PX 생활비: from 달부터 amount */
+  spendFrom: { from: number; amount: number }[]
+  /** 월 고정 추가 지출 (게임 과금 등) */
+  extraFrom: { from: number; amount: number; cat: SpendCat }[]
+  oneTime: OneTime[]
+  flags: string[]
 }
 
 export type Goal = '여행' | '자취' | '학비' | '모으기'
@@ -49,7 +62,9 @@ export interface MonthState {
   deposit: number
   principal: number
   matching: number
-  pocket: number // 이번 달 손에 남는 돈
+  pocket: number // 이번 달 손에 남는 돈 (봉급 - 적금 - 지출)
+  spent: number
+  cash: number // 통장 잔고
   cancelledNow: boolean
 }
 
@@ -62,6 +77,24 @@ export interface Result {
   matching: number
   payout: number // 전역 때 받는 적금 수령액
   cancelled: boolean
+  cash: number // 전역 때 통장 잔고
+  spentByCat: Record<string, number>
+  totalSpent: number
+}
+
+export const DEFAULT_SPEND = 100000 // 선택 전 월 PX 생활비 기본값 (가정)
+
+function spendAt(i: number, s: Settings, c: Choices): { total: number; parts: [SpendCat, number][] } {
+  const now = currentIndex(s)
+  const parts: [SpendCat, number][] = []
+  if (s.mode === 'after' && i < now) parts.push(['PX 생활비', s.pastSpend])
+  else {
+    const sp = [...c.spendFrom].reverse().find((x) => x.from <= i)
+    parts.push(['PX 생활비', sp ? sp.amount : DEFAULT_SPEND])
+  }
+  for (const e of c.extraFrom) if (e.from <= i) parts.push([e.cat, e.amount])
+  for (const o of c.oneTime) if (o.i === i) parts.push([o.cat, o.amount])
+  return { total: parts.reduce((a, [, v]) => a + v, 0), parts }
 }
 
 export function addMonths(ym: number, n: number) {
@@ -119,6 +152,11 @@ export function simulate(s: Settings, c: Choices): Result {
   let totalPocket = 0
   let refunded = 0
   const cancelled = c.cancelMonth !== null
+  const now = currentIndex(s)
+  // 입대 후 모드: 지금 통장 잔고에서 출발 (지난 달들은 화면용으로만 계산)
+  let cash = 0
+  const spentByCat: Record<string, number> = {}
+  let totalSpent = 0
 
   for (let i = 0; i < n; i++) {
     const ym = addMonths(s.enlistYM, i)
@@ -134,26 +172,37 @@ export function simulate(s: Settings, c: Choices): Result {
     }
     principal += deposit
     if (!cancelled) interest += deposit * BANK_RATE * ((n - i) / 12)
-    const pocket = pay - deposit + (cancelledNow ? refunded : 0)
+    const sp = spendAt(i, s, c)
+    const pocket = pay - deposit - sp.total + (cancelledNow ? refunded : 0)
+    if (s.mode === 'after' && i === now) cash = s.startCash
+    cash += pocket
+    if (s.mode === 'before' || i >= now) {
+      totalPocket += pocket
+      for (const [k, v] of sp.parts) spentByCat[k] = (spentByCat[k] ?? 0) + v
+      totalSpent += sp.total
+    }
     totalPay += pay
-    totalPocket += pocket
     months.push({
       i, ym, rank, pay, payAssumed: assumed, paySource: row.source, deposit,
       principal, matching: cancelled && i >= (c.cancelMonth ?? 0) ? 0 : principal * MATCH_RATE,
-      pocket, cancelledNow,
+      pocket, spent: sp.total, cash, cancelledNow,
     })
   }
   const matching = cancelled ? 0 : principal * MATCH_RATE
   return {
     months, totalPay, totalPocket, principal, interest, matching,
-    payout: principal + interest + matching, cancelled,
+    payout: principal + interest + matching, cancelled, cash, spentByCat, totalSpent,
   }
 }
 
 /** 지금 시점부터 최선의 선택을 했을 때 (가입 즉시 한도, 해지 없음) */
-export function optimalChoices(s: Settings): Choices {
+/** 지출 선택은 그대로 두고, 적금만 최선(지금 바로 한도, 해지 없음)으로 바꾼 루트 */
+export function optimalChoices(s: Settings, c: Choices): Choices {
   const now = currentIndex(s)
-  return { joinMonth: now, joinAmount: LIMIT_2025, raiseMonth: null, cancelMonth: null, goal: null }
+  return { ...c, joinMonth: now, joinAmount: LIMIT_2025, raiseMonth: null, cancelMonth: null }
 }
 
-export const EMPTY_CHOICES: Choices = { joinMonth: null, joinAmount: 0, raiseMonth: null, cancelMonth: null, goal: null }
+export const EMPTY_CHOICES: Choices = {
+  joinMonth: null, joinAmount: 0, raiseMonth: null, cancelMonth: null, goal: null,
+  spendFrom: [], extraFrom: [], oneTime: [], flags: [],
+}

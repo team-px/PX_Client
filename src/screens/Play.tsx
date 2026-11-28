@@ -4,7 +4,7 @@ import { Dialogue } from '../components/Dialogue'
 import { Coin, RankBadge, Soldier } from '../components/Pixel'
 import { Scene } from '../components/Scene'
 import { EMPTY_CHOICES, SERVICE_MONTHS, currentIndex, fmtYM, simulate, won, type Choices, type Settings } from '../lib/simulate'
-import { eventAt } from '../lib/story'
+import { PLACE_NAME, dueEvent } from '../lib/story'
 
 export function Play({ settings, onEnd }: { settings: Settings; onEnd: (c: Choices) => void }) {
   const n = SERVICE_MONTHS[settings.branch]
@@ -14,9 +14,15 @@ export function Play({ settings, onEnd }: { settings: Settings; onEnd: (c: Choic
   const [done, setDone] = useState<Set<string>>(new Set())
   const [speed, setSpeed] = useState(1)
   const result = useMemo(() => simulate(settings, choices), [settings, choices])
-  const event = p < n ? eventAt(p, settings, choices, result, done) : null
-  const fastForward = settings.mode === 'after' && p < now
   const m = result.months[Math.min(p, n - 1)]
+  const due = p < n ? dueEvent(p, settings, choices, result, done, m.rank) : { show: null, skip: [] }
+  const event = due.show
+  const fastForward = settings.mode === 'after' && p < now
+  const place = event?.place ?? 'field'
+
+  useEffect(() => {
+    if (due.skip.length) setDone((d) => { const x = new Set(d); due.skip.forEach((id) => x.add(id)); return x })
+  }, [due.skip.join()])
 
   useEffect(() => {
     if (event) return
@@ -35,7 +41,10 @@ export function Play({ settings, onEnd }: { settings: Settings; onEnd: (c: Choic
   }
 
   return (
-    <Scene moving={!event}>
+    <Scene moving={!event} place={place}>
+      <AnimatePresence>
+        {event && <motion.div key={place} className="place-tag" initial={{ x: -120 }} animate={{ x: 0 }} exit={{ x: -160 }}>{PLACE_NAME[place]}</motion.div>}
+      </AnimatePresence>
       {/* HUD */}
       <div className="hud top">
         <div className="hud-box"><small>날짜</small><b>{fmtYM(m.ym)}</b></div>
@@ -63,6 +72,7 @@ export function Play({ settings, onEnd }: { settings: Settings; onEnd: (c: Choic
             {m.payAssumed && <div className="mc-tag">가정: 최신 봉급 유지</div>}
             {m.paySource === 'supplement' && !m.payAssumed && <div className="mc-tag">국방부 봉급표 보충</div>}
             {m.deposit > 0 && <div className="mc-dep">적금 −{won(m.deposit)}</div>}
+            {m.spent > 0 && <div className="mc-spend">지출 −{won(m.spent)}</div>}
             {m.cancelledNow && <div className="mc-cancel">적금 해지! 매칭지원금 소멸</div>}
           </motion.div>
         </AnimatePresence>
@@ -79,7 +89,7 @@ export function Play({ settings, onEnd }: { settings: Settings; onEnd: (c: Choic
       <div className="hud bottom">
         <div className="hud-box"><small>적금 원금</small><b>{won(m.principal)}</b></div>
         <div className="hud-box gold"><small>매칭지원금 (전역 시)</small><b>+{won(m.matching)}</b></div>
-        <div className="hud-box"><small>이번 달 손에 남는 돈</small><b>{won(m.pocket)}</b></div>
+        <div className="hud-box cash"><small>{fastForward ? '통장 잔고 (지난 기록)' : '통장 잔고'}</small><b className={m.cash < 0 ? 'neg' : ''}>{fastForward ? '—' : won(m.cash)}</b></div>
       </div>
 
       <AnimatePresence>

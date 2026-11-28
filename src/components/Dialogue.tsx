@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { Soldier } from './Pixel'
+import { Soldier, type Variant } from './Pixel'
 
 interface Props {
   speaker: string
-  avatar: 'sergeant' | 'buddy'
+  avatar: Variant
   lines: string[]
   options: { label: string }[]
   onPick: (index: number) => void
@@ -44,7 +44,7 @@ export function Dialogue({ speaker, avatar, lines, options, onPick }: Props) {
 
   return (
     <motion.div className="dialogue" initial={{ y: 120, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 120, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
-      <div className="portrait"><Soldier variant={avatar} size={5} rank={avatar === 'buddy' ? '일병' : '병장'} /></div>
+      <div className="portrait"><Soldier variant={avatar} size={5} rank={avatar === 'buddy' ? '일병' : avatar === 'junior' ? '이병' : '병장'} /></div>
       <div className="speech" onClick={next}>
         <div className="speaker">{speaker}</div>
         <p>{line.slice(0, chars)}<span className="caret">{typing ? '▌' : last ? '' : '▼'}</span></p>

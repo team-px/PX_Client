@@ -188,3 +188,66 @@ select { background: var(--sand); color: var(--ink); border: 0; padding: 8px 10p
   .hud-box { min-width: 0; }
   .barracks { display: none; }
 }
+
+/* ── Places ─────────────────────────── */
+.backdrop { position: absolute; inset: 0; }
+.bg { position: absolute; inset: 0; overflow: hidden; }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; }
+.floor.tiles { background-color: #cfc29c; background-image: linear-gradient(#a08a5c 3px, transparent 3px), linear-gradient(90deg, #a08a5c 3px, transparent 3px); background-size: 48px 48px; }
+.floor.wood { background: repeating-linear-gradient(90deg, #6e5840 0 60px, #5a4632 60px 64px); box-shadow: inset 0 6px 0 #3b2a1c; }
+.floor.road { background: #3a3a2e; box-shadow: inset 0 6px 0 #5a5a48; }
+.floor.road::after { content: ''; position: absolute; left: 0; right: 0; top: 45%; height: 6px; background: repeating-linear-gradient(90deg, var(--gold) 0 40px, transparent 40px 80px); animation: road .5s linear infinite; }
+@keyframes road { to { background-position: -80px 0; } }
+.floor.field-floor { background: var(--olive); box-shadow: inset 0 6px 0 var(--olive-l); }
+
+/* PX 매장 */
+.px-bg { background: #d8cba3; }
+.px-sign { position: absolute; top: 6%; left: 50%; translate: -50% 0; background: var(--olive-d); color: var(--gold); font-size: 40px; font-weight: 700; padding: 6px 28px; text-align: center; box-shadow: 0 0 0 5px var(--ink), 6px 6px 0 5px rgba(0,0,0,.25); }
+.px-sign small { display: block; font-size: 11px; color: var(--khaki); }
+.shelves { position: absolute; left: 4%; top: 24%; width: 52%; display: grid; gap: 14px; }
+.shelf { display: flex; align-items: flex-end; gap: 6px; padding: 0 8px; height: 46px; border-bottom: 8px solid var(--brown); }
+.shelf i { flex: 1; box-shadow: inset -3px -3px 0 rgba(0,0,0,.25); }
+.fridge { position: absolute; right: 5%; top: 22%; width: 22%; height: 42%; background: #9fb7c0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; box-shadow: 0 0 0 6px #3b4a50, inset 0 0 0 4px #cfe0e6; }
+.fridge i { box-shadow: inset -3px -3px 0 rgba(0,0,0,.25); }
+.counter { position: absolute; right: 30%; bottom: 30%; width: 160px; height: 60px; background: var(--brown); box-shadow: 0 -8px 0 #7a6248; display: grid; place-items: center; color: var(--sand); font-size: 12px; }
+
+/* 생활관 */
+.bk-bg { background: #bdb08a; }
+.window { position: absolute; top: 10%; left: 8%; width: 160px; height: 100px; background: linear-gradient(#e8dcb5, #d9c99a); box-shadow: 0 0 0 8px var(--brown); }
+.window span { position: absolute; left: 50%; top: 0; bottom: 0; width: 6px; background: var(--brown); }
+.lockers { position: absolute; top: 8%; right: 6%; display: flex; gap: 6px; }
+.lockers i { width: 48px; height: 170px; background: var(--olive-l); box-shadow: inset 0 0 0 4px var(--olive-d); position: relative; }
+.lockers b { position: absolute; right: 8px; top: 50%; width: 6px; height: 14px; background: var(--khaki); }
+.bunks { position: absolute; left: 4%; right: 4%; bottom: 32%; display: flex; gap: 4%; }
+.bunk { flex: 1; height: 54px; background: var(--brown); position: relative; box-shadow: 0 8px 0 #3b2a1c; }
+.bunk .blanket { position: absolute; left: 30%; right: 4px; top: -14px; height: 24px; background: var(--olive); box-shadow: inset 0 -4px 0 var(--olive-d); }
+.bunk .pillow { position: absolute; left: 6px; top: -10px; width: 26%; height: 16px; background: var(--sand); }
+
+/* 휴가 */
+.lv-bg { background: linear-gradient(180deg, #e0a526 0%, #d68a3c 45%, #a8603a 70%); }
+.dusk-sun { position: absolute; left: 50%; top: 28%; translate: -50% 0; width: 120px; height: 120px; background: #f7d77a; box-shadow: 0 0 0 12px rgba(247,215,122,.4); }
+.skyline { position: absolute; left: 0; right: 0; bottom: 34%; display: flex; align-items: flex-end; gap: 6px; padding: 0 10px; }
+.skyline i { flex: 1; background: #3b2f25; display: flex; flex-direction: column; gap: 10px; padding: 12px 8px; }
+.skyline b { height: 6px; background: repeating-linear-gradient(90deg, var(--gold) 0 6px, transparent 6px 12px); opacity: .8; }
+.bus { position: absolute; right: 8%; bottom: 30%; width: 220px; height: 70px; background: var(--olive-l); box-shadow: inset 0 -10px 0 var(--olive-d), 0 0 0 4px var(--ink); animation: busin .8s ease-out; }
+.bus span { position: absolute; top: 10px; left: 14px; font-size: 13px; color: var(--sand); }
+.bus i { position: absolute; bottom: -14px; width: 26px; height: 26px; background: var(--ink); box-shadow: inset 0 0 0 6px #555; }
+.bus i:first-of-type { left: 24px; } .bus i:last-of-type { right: 24px; }
+@keyframes busin { from { transform: translateX(120%); } }
+
+/* 위병소 */
+.gate-arch { position: absolute; left: 50%; bottom: 34%; translate: -50% 0; width: 70%; max-width: 640px; height: 200px; border: 22px solid var(--olive-d); border-bottom: 0; display: flex; justify-content: center; }
+.gate-arch span { margin-top: -22px; background: var(--olive-d); color: var(--gold); font-size: 26px; font-weight: 700; padding: 6px 30px; height: fit-content; }
+.guardbox { position: absolute; left: 8%; bottom: 34%; width: 80px; height: 110px; background: var(--khaki); box-shadow: inset 0 0 0 6px var(--tan), 0 -14px 0 var(--red); }
+
+.place-tag { position: absolute; top: 88px; left: 16px; z-index: 6; background: var(--amber); color: var(--ink); font-weight: 700; padding: 6px 14px; box-shadow: 0 0 0 4px var(--ink); }
+.hud-box.cash b.neg { color: #ff8a73; }
+.mc-spend { font-size: 13px; color: var(--red); }
+.breakdown .neg { color: #ff8a73; }
+.spend-bars { display: grid; gap: 6px; margin-bottom: 10px; }
+.spend-bars div { display: grid; grid-template-columns: 90px 1fr 80px; gap: 8px; align-items: center; font-size: 13px; }
+.spend-bars i { display: block; height: 12px; background: var(--red); box-shadow: 0 0 0 2px var(--ink); }
+.spend-bars b { text-align: right; }
+.events-log { list-style: none; padding: 0; margin: 0 0 16px; font-size: 12px; display: grid; gap: 4px; max-height: 140px; overflow: auto; }
+.events-log li { display: grid; grid-template-columns: 60px 1fr auto; gap: 8px; background: var(--olive-d); padding: 4px 8px; }
+.events-log span { color: var(--khaki); }

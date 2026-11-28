@@ -1,4 +1,4 @@
-import { GOALS, LIMIT_2025, manwon, type Choices, type Result, type Settings } from './simulate'
+import { GOALS, LIMIT_2025, currentIndex, manwon, type Choices, type Result, type Settings } from './simulate'
 
 export interface CheckItem {
   text: string
@@ -7,7 +7,7 @@ export interface CheckItem {
 }
 
 /** 놓친 선택을 바탕으로 '지금 할 일'을 만든다. 각 항목에 출처와 기준일을 단다. */
-export function buildChecklist(s: Settings, _c: Choices, r: Result): CheckItem[] {
+export function buildChecklist(s: Settings, c: Choices, r: Result): CheckItem[] {
   const items: CheckItem[] = []
   const firstDeposit = r.months.find((m) => m.deposit > 0)
   const maxDeposit = Math.max(0, ...r.months.map((m) => m.deposit))
@@ -33,6 +33,24 @@ export function buildChecklist(s: Settings, _c: Choices, r: Result): CheckItem[]
       source: '국방부 병 내일준비지원 안내',
     })
   }
+  const px = r.spentByCat['PX 생활비'] ?? 0
+  const months = s.mode === 'after' ? r.months.length - currentIndex(s) : r.months.length
+  if (px / Math.max(1, months) >= 200000) {
+    items.push({
+      text: 'PX 지출 상한을 정하고 체크카드 사용 알림 켜기',
+      why: `남은 기간 PX 생활비로만 ${manwon(px)}을 쓰는 루트였어요. 한 달 상한을 정해 두면 적금 유지가 쉬워져요.`,
+      source: 'PX 시뮬레이션 결과',
+    })
+  }
+  if (c.flags.includes('game')) {
+    items.push({ text: '게임 과금 정기결제 점검하기', why: '매달 나가는 작은 돈이 전역 때 목돈 차이를 만들어요.', source: 'PX 시뮬레이션 결과' })
+  }
+  if (c.flags.includes('study')) {
+    items.push({ text: '복무 중 국가기술자격 취득 지원 제도 확인하기', why: '군 복무 중 자격증 취득을 지원하는 제도가 있어요. 신청 조건은 부대·국방부 안내로 확인하세요.', source: '국방부 병 복지 안내 책자 (2022년판 — 최신판 확인 필요)' })
+  }
+  if (c.flags.includes('fitness')) {
+    items.push({ text: '체력검정 등급 기준 미리 확인하기', why: '나이대·종목별 등급 기준이 정해져 있어요. 목표 등급까지 남은 기록을 알면 준비가 쉬워요.', source: '국방부 연도별 장병 체력검정 기준 정보 (공공데이터)' })
+  }
   items.push({
     text: '적금 한도 변경은 복무 중 1회 — 처음 금액을 신중히',
     why: '기존 가입자는 5만 원 단위로 한 번만 바꿀 수 있어요. (가입 시기별 조건은 은행 상품설명서로 확인)',
@@ -48,11 +66,12 @@ export function buildChecklist(s: Settings, _c: Choices, r: Result): CheckItem[]
 
 /** AI 리포트용 입력 — 숫자는 모두 코드가 계산한 값만 넘긴다. */
 export function reportFacts(s: Settings, c: Choices, r: Result, opt: Result) {
-  const gap = opt.payout + opt.totalPocket - (r.payout + r.totalPocket)
+  const gap = opt.payout + opt.cash - (r.payout + r.cash)
   return {
     mode: s.mode, branch: s.branch, months: r.months.length,
     totalPay: r.totalPay, payout: r.payout, principal: r.principal, matching: r.matching, interest: r.interest,
     cancelled: r.cancelled, gapToOptimal: Math.max(0, gap), goal: c.goal ? GOALS[c.goal] : null,
+    cash: r.cash, totalSpent: r.totalSpent, spentByCat: r.spentByCat,
   }
 }
 
@@ -62,12 +81,16 @@ export function templateReport(f: ReturnType<typeof reportFacts>): string[] {
   lines.push(`${f.months}개월 동안 봉급으로 총 ${manwon(f.totalPay)}을 받았다.`)
   if (f.principal > 0) lines.push(`적금에 ${manwon(f.principal)}을 넣어서 전역할 때 ${manwon(f.payout)}을 받는다. 그중 나라가 얹어 준 매칭지원금이 ${manwon(f.matching)}이다.`)
   else lines.push('적금을 하나도 안 넣었으니 매칭지원금은 0원이다.')
+  const top = Object.entries(f.spentByCat).sort((a, b) => b[1] - a[1])[0]
+  if (f.totalSpent > 0 && top) lines.push(`${f.mode === 'after' ? '남은 기간' : '복무 기간'} 동안 ${manwon(f.totalSpent)}을 썼고, 제일 많이 쓴 곳은 ${top[0]}(${manwon(top[1])})다.`)
+  lines.push(f.cash >= 0 ? `전역할 때 통장에는 ${manwon(f.cash)}이 남는다.` : `통장이 ${manwon(-f.cash)} 마이너스다. 지출을 줄여야 한다.`)
   if (f.cancelled) lines.push('중간에 적금을 깬 게 제일 아프다. 매칭지원금이 통째로 날아갔다.')
   if (f.gapToOptimal > 10000) lines.push(`최선의 루트보다 ${manwon(f.gapToOptimal)} 덜 받았다. 아래 체크리스트부터 챙겨라.`)
   else lines.push('최선의 루트 그대로다. 잘했다!')
   if (f.goal && f.goal.amount > 0) {
     lines.push(f.payout >= f.goal.amount
       ? `목표였던 ${f.goal.label} ${manwon(f.goal.amount)}, 적금만으로 달성이다.`
+      : f.payout + f.cash >= f.goal.amount ? `목표였던 ${f.goal.label} ${manwon(f.goal.amount)}, 적금에 통장 잔고를 보태면 달성이다.`
       : `목표였던 ${f.goal.label}까지 ${manwon(f.goal.amount - f.payout)} 모자란다.`)
   }
   return lines
@@ -97,7 +120,8 @@ export async function aiReport(f: ReturnType<typeof reportFacts>): Promise<{ lin
 
 /** AI가 쓴 문장 속 금액이 계산값과 맞는지 검사 (만 원 단위) */
 export function verifyNumbers(lines: string[], f: ReturnType<typeof reportFacts>) {
-  const known = [f.totalPay, f.payout, f.principal, f.matching, f.interest, f.gapToOptimal, f.goal?.amount ?? 0, (f.goal?.amount ?? 0) - f.payout]
+  const known = [f.totalPay, f.payout, f.principal, f.matching, f.interest, f.gapToOptimal, f.goal?.amount ?? 0, (f.goal?.amount ?? 0) - f.payout,
+    f.cash, -f.cash, f.totalSpent, ...Object.values(f.spentByCat)]
     .map((n) => Math.round(n / 10000))
   const found = lines.join(' ').match(/[\d,]+(?=만 ?원)/g) ?? []
   const bad = found.map((x) => Number(x.replace(/,/g, ''))).filter((v) => !known.some((k) => Math.abs(k - v) <= 1))

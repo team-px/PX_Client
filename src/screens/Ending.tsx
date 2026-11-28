@@ -19,13 +19,15 @@ function CountUp({ value }: { value: number }) {
 
 export function Ending({ settings, choices, onRetry, onHome }: { settings: Settings; choices: Choices; onRetry: () => void; onHome: () => void }) {
   const r = useMemo(() => simulate(settings, choices), [settings, choices])
-  const opt = useMemo(() => simulate(settings, optimalChoices(settings)), [settings])
+  const opt = useMemo(() => simulate(settings, optimalChoices(settings, choices)), [settings, choices])
   const facts = useMemo(() => reportFacts(settings, choices, r, opt), [settings, choices, r, opt])
   const checklist = useMemo(() => buildChecklist(settings, choices, r), [settings, choices, r])
   const [report, setReport] = useState<{ lines: string[]; byAI: boolean } | null>(null)
   const [open, setOpen] = useState(false)
-  const mine = r.payout + r.totalPocket
-  const best = opt.payout + opt.totalPocket
+  const mine = r.payout + r.cash
+  const best = opt.payout + opt.cash
+  const cats = Object.entries(r.spentByCat).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+  const maxCat = Math.max(1, ...cats.map(([, v]) => v))
   const gap = Math.max(0, best - mine)
   const usedRows = SALARY_TABLE.filter((row) => r.months.some((m) => m.ym >= row.start && m.ym <= row.end))
 
@@ -48,8 +50,18 @@ export function Ending({ settings, choices, onRetry, onHome }: { settings: Setti
             <li>매칭지원금 (원금 100%) <b className="gold">{won(r.matching)}</b></li>
             <li>은행 이자 (연 {BANK_RATE * 100}% 근사) <b>{won(r.interest)}</b></li>
             <li>복무 중 받은 봉급 합계 <b>{won(r.totalPay)}</b></li>
+            <li>전역 때 통장 잔고 <b className={r.cash < 0 ? 'neg' : ''}>{won(r.cash)}</b></li>
           </ul>
-          <h3>최적 루트와 비교</h3>
+          <h3>{settings.mode === 'after' ? '남은 기간' : '복무 기간'} 지출 {won(r.totalSpent)}</h3>
+          <div className="spend-bars">
+            {cats.map(([k, v], i) => (
+              <div key={k}><span>{k}</span><motion.i initial={{ width: 0 }} animate={{ width: `${(v / maxCat) * 100}%` }} transition={{ delay: 0.4 + i * 0.08 }} /><b>{manwon(v)}</b></div>
+            ))}
+          </div>
+          {choices.oneTime.length > 0 && (
+            <ul className="events-log">{choices.oneTime.map((o, i) => <li key={i}><span>{fmtYM(r.months[o.i]?.ym ?? 0)}</span>{o.label}<b>−{won(o.amount)}</b></li>)}</ul>
+          )}
+          <h3>전역 시 총자산 (적금 + 통장) — 최적 루트와 비교</h3>
           <div className="compare">
             <div><span>내 루트</span><motion.i initial={{ width: 0 }} animate={{ width: `${(mine / best) * 100}%` }} transition={{ delay: 0.5, duration: 0.8 }} /><b>{manwon(mine)}</b></div>
             <div><span>최적 루트</span><motion.i className="best" initial={{ width: 0 }} animate={{ width: '100%' }} transition={{ delay: 0.5, duration: 0.8 }} /><b>{manwon(best)}</b></div>
@@ -67,7 +79,8 @@ export function Ending({ settings, choices, onRetry, onHome }: { settings: Setti
                 ))}</tbody></table>
               <p><b>진급(가정):</b> 이병 {RANK_MONTHS.이병}개월 → 일병 {RANK_MONTHS.일병}개월 → 상병 {RANK_MONTHS.상병}개월 → 병장 나머지. 복무기간 {settings.branch} {SERVICE_MONTHS[settings.branch]}개월.</p>
               <p><b>적금:</b> 개인 월 한도 {won(LIMIT_2025)}(2025.01~, 이전 {won(LIMIT_OLD)}), 은행별 {won(BANK_LIMIT)}. 만기 시 납입 원금 100% 매칭지원금. 이자는 연 {BANK_RATE * 100}% 단리 근사. 중도해지 시 원금만 돌려받는다고 단순화. — 정책브리핑(2025.01) 기준</p>
-              <p><b>최적 루트:</b> {settings.mode === 'before' ? '입대 첫 달부터' : '지금부터'} 월 55만 원 납입, 해지 없음.</p>
+              <p><b>최적 루트:</b> 지출 선택은 그대로 두고, 적금만 {settings.mode === 'before' ? '입대 첫 달부터' : '지금부터'} 월 55만 원 납입·해지 없음으로 바꾼 경우.</p>
+              <p><b>지출:</b> PX 생활비·휴가비·선물 등은 시뮬레이션에서 고른 예시 금액이며 실제 가격 자료가 아닙니다. {settings.mode === 'after' ? '통장 잔고는 입력한 현재 잔고에서 출발합니다.' : '선택 전 PX 생활비는 월 10만 원으로 가정합니다.'}</p>
             </div>
           )}
         </motion.section>

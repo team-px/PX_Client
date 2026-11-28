@@ -1,10 +1,10 @@
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import type { ReactNode } from 'react'
+import type { Place } from '../lib/story'
 
-/** 2.5D 픽셀 무대: 하늘 · 산 · 막사 · 원근 바닥 그리드 */
-export function Scene({ children, moving = true }: { children?: ReactNode; moving?: boolean }) {
+function Field() {
   return (
-    <div className="scene">
+    <>
       <div className="sky" />
       <div className="sun" />
       <svg className="mountains" viewBox="0 0 160 40" preserveAspectRatio="none" shapeRendering="crispEdges">
@@ -16,9 +16,82 @@ export function Scene({ children, moving = true }: { children?: ReactNode; movin
         <div className="wall"><i /><i /><i /><span className="door" /><i /><i /><i /></div>
         <div className="flag"><b /></div>
       </div>
-      <div className="ground-wrap">
-        <div className={`ground ${moving ? 'moving' : ''}`} />
+    </>
+  )
+}
+
+const ITEMS = ['#a63d2f', '#e0a526', '#e8dcb5', '#6b7a3a', '#3b6e8f', '#c3b091', '#f2c94c', '#8a3226']
+function PX() {
+  return (
+    <div className="bg px-bg">
+      <div className="px-sign">PX<small>국군복지단</small></div>
+      <div className="shelves">
+        {[0, 1, 2].map((r) => (
+          <div key={r} className="shelf">
+            {Array.from({ length: 14 }, (_, i) => <i key={i} style={{ background: ITEMS[(i * 3 + r * 5) % ITEMS.length], height: 18 + ((i + r) % 3) * 8 }} />)}
+          </div>
+        ))}
       </div>
+      <div className="fridge">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ background: ITEMS[(i * 5) % ITEMS.length] }} />)}</div>
+      <div className="counter"><span>계산대</span></div>
+      <div className="floor tiles" />
+    </div>
+  )
+}
+
+function Barracks() {
+  return (
+    <div className="bg bk-bg">
+      <div className="window"><span /></div>
+      <div className="lockers">{Array.from({ length: 6 }, (_, i) => <i key={i}><b /></i>)}</div>
+      <div className="bunks">
+        {[0, 1, 2].map((i) => <div key={i} className="bunk"><span className="blanket" /><span className="pillow" /></div>)}
+      </div>
+      <div className="floor wood" />
+    </div>
+  )
+}
+
+function Leave() {
+  return (
+    <div className="bg lv-bg">
+      <div className="dusk-sun" />
+      <div className="skyline">{[60, 110, 80, 140, 95, 125, 70, 150, 90, 115, 75].map((h, i) => <i key={i} style={{ height: h }}><b /><b /><b /></i>)}</div>
+      <div className="bus"><span>시외버스</span><i /><i /></div>
+      <div className="floor road" />
+    </div>
+  )
+}
+
+function Gate() {
+  return (
+    <div className="bg gt-bg">
+      <div className="sky" />
+      <div className="gate-arch"><span>충 성</span></div>
+      <div className="guardbox" />
+      <div className="floor field-floor" />
+    </div>
+  )
+}
+
+/** 2.5D 픽셀 무대. 장소가 바뀌면 배경이 휙 넘어간다. */
+export function Scene({ children, moving = true, place = 'field' }: { children?: ReactNode; moving?: boolean; place?: Place }) {
+  return (
+    <div className="scene">
+      <AnimatePresence mode="sync">
+        <motion.div key={place} className="backdrop" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ duration: 0.4, ease: [0.7, 0, 0.3, 1] }}>
+          {place === 'field' && (
+            <>
+              <Field />
+              <div className="ground-wrap"><div className={`ground ${moving ? 'moving' : ''}`} /></div>
+            </>
+          )}
+          {place === 'px' && <PX />}
+          {place === 'barracks' && <Barracks />}
+          {place === 'leave' && <Leave />}
+          {place === 'gate' && <Gate />}
+        </motion.div>
+      </AnimatePresence>
       <motion.div className="actors" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>
         {children}
       </motion.div>
