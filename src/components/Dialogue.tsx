@@ -7,8 +7,8 @@ interface Props {
   speaker: string
   avatar: Variant
   lines: string[]
-  options: { label: string }[]
-  onPick: (index: number) => void
+  options: { label: string; picker?: { min: number; max: number; step: number; initial: number } }[]
+  onPick: (index: number, value?: number) => void
   branch?: Branch
 }
 
@@ -16,6 +16,7 @@ interface Props {
 export function Dialogue({ speaker, avatar, lines, options, onPick, branch }: Props) {
   const [li, setLi] = useState(0)
   const [chars, setChars] = useState(0)
+  const [vals, setVals] = useState<Record<number, number>>({})
   const line = lines[li] ?? ''
   const typing = chars < line.length
   const last = li >= lines.length - 1
@@ -38,7 +39,7 @@ export function Dialogue({ speaker, avatar, lines, options, onPick, branch }: Pr
     const onKey = (e: KeyboardEvent) => {
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); next() }
       const n = Number(e.key)
-      if (last && !typing && n >= 1 && n <= options.length) onPick(n - 1)
+      if (last && !typing && n >= 1 && n <= options.length) onPick(n - 1, vals[n - 1] ?? options[n - 1].picker?.initial)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -53,7 +54,15 @@ export function Dialogue({ speaker, avatar, lines, options, onPick, branch }: Pr
         <AnimatePresence>
           {last && !typing && (
             <motion.div className="options" initial="h" animate="s" variants={{ s: { transition: { staggerChildren: 0.06 } } }}>
-              {options.map((o, i) => (
+              {options.map((o, i) => o.picker ? (
+                <motion.div key={o.label} className="opt picker" variants={{ h: { x: -20, opacity: 0 }, s: { x: 0, opacity: 1 } }} onClick={(e) => e.stopPropagation()}>
+                  <kbd>{i + 1}</kbd> <span>{o.label}</span>
+                  <input type="range" min={o.picker.min} max={o.picker.max} step={o.picker.step}
+                    value={vals[i] ?? o.picker.initial} onChange={(e) => setVals({ ...vals, [i]: Number(e.target.value) })} aria-label="월 납입액" />
+                  <b>{Math.round((vals[i] ?? o.picker.initial) / 10000)}만 원</b>
+                  <button className="btn tiny" onClick={() => onPick(i, vals[i] ?? o.picker!.initial)}>확인</button>
+                </motion.div>
+              ) : (
                 <motion.button key={o.label} className="opt" variants={{ h: { x: -20, opacity: 0 }, s: { x: 0, opacity: 1 } }}
                   onClick={(e) => { e.stopPropagation(); onPick(i) }}>
                   <kbd>{i + 1}</kbd> {o.label}

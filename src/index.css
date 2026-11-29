@@ -322,3 +322,8 @@ select { background: var(--sand); color: var(--ink); border: 0; padding: 8px 10p
 .ask-chips .chip { font-size: 12px; padding: 6px 8px; }
 .ask-form { display: flex; gap: 8px; }
 .ask-form input { flex: 1; min-width: 0; font-size: 16px; padding: 8px 10px; border: 0; background: var(--sand); color: var(--ink); box-shadow: 0 0 0 3px var(--ink); }
+.opt.picker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: default; }
+.opt.picker span { white-space: nowrap; }
+.opt.picker input[type=range], .range { flex: 1; min-width: 140px; accent-color: var(--amber); height: 22px; }
+.opt.picker b, .range-v { color: var(--gold); min-width: 72px; font-size: 16px; }
+.opt.picker .btn { margin-left: auto; }

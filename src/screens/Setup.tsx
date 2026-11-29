@@ -54,10 +54,9 @@ export function Setup({ mode, onDone, onBack }: { mode: Mode; onDone: (s: Settin
         {mode === 'after' && (
           <>
             <label className="field-label">지금 장병내일준비적금에 매달 넣는 돈</label>
-            <div className="chips">
-              {[0, 100000, 200000, 300000, 400000, 550000].map((v) => (
-                <button key={v} className={`chip ${v === pastDeposit ? 'on' : ''}`} onClick={() => setPastDeposit(v)}>{v ? `${v / 10000}만 원` : '미가입'}</button>
-              ))}
+            <div className="row">
+              <input className="range" type="range" min={0} max={550000} step={50000} value={pastDeposit} onChange={(e) => setPastDeposit(Number(e.target.value))} aria-label="지금 적금 월 납입액" />
+              <b className="range-v">{pastDeposit ? `월 ${pastDeposit / 10000}만 원` : '미가입'}</b>
             </div>
             <label className="field-label">지금 통장 잔고 (대략)</label>
             <div className="chips">

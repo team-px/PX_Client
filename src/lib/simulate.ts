@@ -34,6 +34,8 @@ export interface Choices {
   joinMonth: number | null
   joinAmount: number
   raiseMonth: number | null
+  /** 증액할 월 납입액 (없으면 한도 55만 원) */
+  raiseAmount?: number
   cancelMonth: number | null
   goal: Goal | null
   /** 월 PX 생활비: from 달부터 amount */
@@ -139,7 +141,7 @@ function depositAt(i: number, ym: number, s: Settings, c: Choices): number {
   let amount = 0
   if (s.mode === 'after' && s.pastDeposit > 0 && i >= s.pastJoinIndex) amount = s.pastDeposit
   if (c.joinMonth !== null && i >= c.joinMonth) amount = c.joinAmount
-  if (c.raiseMonth !== null && i >= c.raiseMonth) amount = Math.max(amount, LIMIT_2025)
+  if (c.raiseMonth !== null && i >= c.raiseMonth) amount = Math.max(amount, c.raiseAmount ?? LIMIT_2025)
   return Math.min(amount, limitFor(ym))
 }
 

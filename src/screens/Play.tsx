@@ -34,9 +34,9 @@ export function Play({ settings, onEnd }: { settings: Settings; onEnd: (c: Choic
     return () => clearTimeout(t)
   }, [p, event, speed, fastForward, n, choices, onEnd])
 
-  const pick = (i: number) => {
+  const pick = (i: number, value?: number) => {
     if (!event) return
-    setChoices(event.options[i].apply(choices, p))
+    setChoices(event.options[i].apply(choices, p, value))
     setDone(new Set(done).add(event.id))
   }
 

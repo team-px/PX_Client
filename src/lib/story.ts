@@ -17,7 +17,9 @@ export function placeName(place: Place, branch: Branch) {
 
 export interface StoryOption {
   label: string
-  apply: (c: Choices, p: number) => Choices
+  apply: (c: Choices, p: number, value?: number) => Choices
+  /** 금액을 직접 고르는 선택지 (5만 원 단위 등) */
+  picker?: { min: number; max: number; step: number; initial: number }
 }
 export interface Ctx { s: Settings; c: Choices; r: Result; p: number; now: number; n: number; rank: Rank }
 interface EventDef {
@@ -57,12 +59,12 @@ const EVENTS: EventDef[] = [
     lines: (x) => [
       x.s.mode === 'before' ? `어이 신병, 입대 축하한다! ${BRANCH[x.s.branch].intro}` : '그런데 아직 적금이 없다고? 지금이라도 늦지 않았다.',
       '장병내일준비적금은 넣은 원금만큼 나라가 전역할 때 한 번 더 얹어 준다.',
-      '한도는 개인 월 55만 원, 은행 하나에 30만 원까지다. 어떻게 할래?',
+      '한도는 개인 월 55만 원, 은행 하나에 30만 원까지다. 한 달에 얼마 넣을래?',
     ],
     options: (x) => [
+      { label: '지금 가입 — 월', picker: { min: 50000, max: LIMIT_2025, step: 50000, initial: 300000 }, apply: (c, p, v = 300000) => ({ ...c, joinMonth: p, joinAmount: v }) },
       { label: '은행 두 곳에 나눠서 월 55만 원 꽉!', apply: (c, p) => ({ ...c, joinMonth: p, joinAmount: LIMIT_2025 }) },
-      { label: '은행 한 곳만, 월 30만 원', apply: (c, p) => ({ ...c, joinMonth: p, joinAmount: 300000 }) },
-      { label: '일단 좀 써 보고 3개월 뒤에 30만 원', apply: (c, p) => ({ ...c, joinMonth: Math.min(p + 3, x.n - 1), joinAmount: 300000 }) },
+      { label: '일단 써 보고 3개월 뒤 가입 — 월', picker: { min: 50000, max: LIMIT_2025, step: 50000, initial: 300000 }, apply: (c, p, v = 300000) => ({ ...c, joinMonth: Math.min(p + 3, x.n - 1), joinAmount: v }) },
       { label: '적금? 안 해요', apply: (c) => ({ ...c, joinMonth: null, joinAmount: 0 }) },
     ],
   },
@@ -123,14 +125,19 @@ const EVENTS: EventDef[] = [
       joined(x) ? `지금 월 ${manwon(x.r.months[x.p]?.deposit ?? 0)} 넣고 있네. 한도까지 아직 남았다.` : '아직 적금이 없네. 지금 들면 남은 기간만큼은 챙긴다.',
       '한도 변경은 복무 중 딱 한 번이다. 올릴래?',
     ],
-    options: (x) => [
-      {
-        label: joined(x) ? '월 55만 원으로 올린다' : '지금 가입, 월 55만 원',
-        apply: (c, p) => (c.joinMonth !== null && c.joinMonth <= p) || (x.s.mode === 'after' && x.s.pastDeposit > 0)
-          ? { ...c, raiseMonth: p } : { ...c, joinMonth: p, joinAmount: LIMIT_2025 },
-      },
-      { label: '지금이 딱 좋아요', apply: (c) => c },
-    ],
+    options: (x) => {
+      const cur = x.r.months[x.p]?.deposit ?? 0
+      const lo = Math.min(LIMIT_2025, Math.max(50000, Math.ceil((cur + 1) / 50000) * 50000))
+      const isJoined = (c: Choices, p: number) => (c.joinMonth !== null && c.joinMonth <= p) || (x.s.mode === 'after' && x.s.pastDeposit > 0)
+      return [
+        {
+          label: joined(x) ? '이만큼 올린다 — 월' : '지금 가입 — 월',
+          picker: { min: lo, max: LIMIT_2025, step: 50000, initial: LIMIT_2025 },
+          apply: (c: Choices, p: number, v = LIMIT_2025) => isJoined(c, p) ? { ...c, raiseMonth: p, raiseAmount: v } : { ...c, joinMonth: p, joinAmount: v },
+        },
+        { label: '지금이 딱 좋아요', apply: (c: Choices) => c },
+      ]
+    },
   },
   {
     id: 'leave1', slot: 0.24, place: 'leave', speaker: '엄마', avatar: 'mom',
